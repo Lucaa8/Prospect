@@ -38,8 +38,6 @@ std::ofstream& printlog(const char* func, const char* level)
     return logfile;
 }
 
-#define HEX(val) "0x" << std::hex << std::setfill('0') << std::setw(sizeof(val)*2) << (uintptr_t)(val) << std::dec
-
 std::unique_ptr<discord::Core> core;
 std::atomic<bool> g_ticking = false;
 std::atomic<bool> g_clearDone = false;
@@ -151,73 +149,7 @@ void ShutdownDiscord()
     core.reset();
 }
 
-const uintptr_t AreaNameStart = 0x02D0;
-const uintptr_t FTextDataStart = 0x02D8;
-const uintptr_t SourceStringStart = 0x0040;
-
-// __try __except is microsoft's SEH exception handling. Because deferencing an invalid pointer is not handled by C++ stantard exceptions.
-// This __try __except avoid crashing the entire game just because an area name couldnt be recovered (not a big deal)
-const wchar_t* _ReadAreaName(uintptr_t MapAreaLocation_BP_C)
-{
-    __try
-    {
-        uintptr_t AreaName = MapAreaLocation_BP_C + AreaNameStart;
-        // Memory zone between 0x02D0 and 0x2D8 is 00 00 00 00 00 00 00 00 is AreaName is blank
-        uintptr_t HasText = (*(uintptr_t*)AreaName) != 0;
-        // Sometimes, an Area does not have any name (e.g Power Plant Office is a defined MapAreaLocation in game files but does not have any displayed name in game.
-        if (HasText) 
-        {
-            uintptr_t FAreaNameTextData = *(uintptr_t*)(MapAreaLocation_BP_C + FTextDataStart);
-            uintptr_t SourceStringText16Ptr = *(uintptr_t*)(FAreaNameTextData + SourceStringStart);
-            return (const wchar_t*)SourceStringText16Ptr;
-        }
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
-        printlog(__func__, "Error") << "Failed to dereference pointer for FText(AreaName) at offset " << HEX(MapAreaLocation_BP_C) << "+" << HEX(AreaNameStart) << std::endl;
-    }
-    return L"None";
-}
-
-// Convert an UTF16 string to UTF8 string (mostly used because Lua cannot handle UTF16 (idk if its Lua or lua54.dll/lua.hpp but cannot pass utf16 chars to "lua_pushstring")
-std::string WideCharToChar(const std::wstring& wide)
-{
-    if (wide.empty() || wide == L"None") return "None";
-    int size = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), (int)wide.size(), nullptr, 0, nullptr, nullptr);
-    std::string utf8(size, 0);
-    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), (int)wide.size(), utf8.data(), size, nullptr, nullptr);
-    return utf8;
-}
-
 extern "C" {
-
-    __declspec(dllexport) int ReadAreaName(lua_State* L)
-    {
-        uintptr_t maparea_location_addr = (uintptr_t)luaL_checkinteger(L, 1);
-        std::wstring name = _ReadAreaName(maparea_location_addr);
-        // try catch to avoid crashing the whole game just because an area name couldnt be converted, would be quite bad...
-        try
-        {
-            std::string nameAsUtf8 = WideCharToChar(name); // because it seems like lua does not accept utf-16 strings
-            if (!nameAsUtf8.empty() && nameAsUtf8 != "None")
-            {
-                lua_pushstring(L, nameAsUtf8.c_str());
-                #ifdef DO_LOG
-                printlog(__func__, "Info") << "Lua call! AreaName value found: " << nameAsUtf8 << "!" << std::endl;
-                #endif
-                return 1;
-            }
-        }
-        catch (...)
-        {
-            printlog(__func__, "Error") << "Failed to convert SourceStringText16 to UTF-8!" << std::endl;
-        }
-        lua_pushstring(L, "None");
-        #ifdef DO_LOG
-        printlog(__func__, "Info") << "Lua call! AreaName was empty (or not found)!" << std::endl;
-        #endif
-        return 1;
-    }
 
     __declspec(dllexport) int ToStringFormatted(lua_State* L)
     {
