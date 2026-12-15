@@ -91,21 +91,40 @@ void UpdatePresence(long long started,
     activity.SetDetails(details);
     activity.SetState(map);
 
+    // Since new Social SDK, it's the only way to display state as greyed text next to activity time. Otherwise its displayed as plain white text.
+    discordpp::ActivityParty party;
+    party.SetId("tcf-party");
+    party.SetCurrentSize(1);
+    party.SetMaxSize(1);
+    party.SetPrivacy(discordpp::ActivityPartyPrivacy::Private);
+    activity.SetParty(party);
+
     discordpp::ActivityAssets assets;
 
-    assets.SetLargeImage(logo_name);
+    if (strlen(logo_name) != 0)
+    {
+        assets.SetLargeImage(logo_name);
+    }
     if (strlen(logo_descr) != 0)
     {
         assets.SetLargeText(logo_descr);
     }
 
-    assets.SetSmallImage(small_logo);
+    if (strlen(small_logo) != 0)
+    {
+        assets.SetSmallImage(small_logo);
+    }
     if (strlen(small_logo_descr) != 0)
     {
         assets.SetSmallText(small_logo_descr);
     }
 
     activity.SetAssets(assets);
+
+    discordpp::ActivityButton button1;
+    button1.SetLabel("Wanna play?");
+    button1.SetUrl("https://github.com/Lucaa8/Prospect/tree/master");
+    activity.AddButton(button1);
 
     discordpp::ActivityTimestamps timestamps;
     timestamps.SetStart(static_cast<uint64_t>(started));
