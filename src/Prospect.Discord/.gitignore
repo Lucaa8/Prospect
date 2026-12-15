@@ -1,0 +1,3 @@
+!/dependencies/discord_social_sdk/lib/release/
+/dependencies/discord_social_sdk/lib/release/*
+!/dependencies/discord_social_sdk/lib/release/discord_partner_sdk.lib
