@@ -425,15 +425,10 @@ bool Patch(const wchar_t* processName) {
     if (hProcess == NULL) {
         return false;
     }
-    if (!Inject(hProcess, L"Prospect.Agent.dll")) {
+    const std::wstring agentPath = ExePath() + L"\\ue4ss\\Mods\\Prospect\\Libs\\Prospect.Agent.dll";
+    if (!Inject(hProcess, agentPath.c_str())) {
         return false;
     }
-    
-	// UE4SS.dll is in subfolder "ue4ss" in newer versions so path should be uptated to "Lue4ss\\UE4SS.dll".
-    // But newer versions of ue4ss are including a custom "dwapi.dll" which loads the ue4ss dll automatically.
-    /*if (!Inject(hProcess, L"UE4SS.dll")) {
-        return false;
-    }*/
 
     uintptr_t imageBase;
     // Wait a bit for PE image to load
@@ -480,8 +475,13 @@ bool WriteSteamAppIDFile() {
     return true;
 }
 
-int main() {
+int wmain(int argc, wchar_t* argv[]) {
     printf("Current working directory: %ws\n", ExePath().c_str());
+
+    if (argc == 3 && std::wstring(argv[1]) == L"--backend") {
+        std::wstring backendUrl = argv[2];
+        SetEnvironmentVariableW(L"BACKEND", backendUrl.c_str());
+    }
 
     bool success = WriteSteamAppIDFile();
     if (!success) {

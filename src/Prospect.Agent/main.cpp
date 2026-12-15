@@ -6,11 +6,6 @@
 #include "SDK.h"
 #include "SDK_Memory.h"
 #include <string>
-#include <fstream>
-#include <sstream>
-#include <algorithm>
-#include <cctype>
-#include <locale>
 
 // This exported function can be called from Lua script to skip the intro movie of the cycle frontier
 #include "Intro.h"
@@ -23,25 +18,6 @@ extern "C" __declspec(dllexport) int SkipIntro(lua_State* L)
 }
 
 std::wstring g_backendUrl;
-
-// trim from start (in place)
-inline void ltrim(std::wstring &s) {
-    s.erase(s.begin(), std::find_if(s.begin(), s.end(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }));
-}
-
-// trim from end (in place)
-inline void rtrim(std::wstring &s) {
-    s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }).base(), s.end());
-}
-
-inline void trim(std::wstring &s) {
-    rtrim(s);
-    ltrim(s);
-}
 
 constexpr uintptr_t OffsetGMalloc = 0x63EC4A0;
 
@@ -71,6 +47,14 @@ SDK::FString __fastcall PlayFabApiGetUrlProxy(SDK::UPlayFabAPISettings* thiz, co
 DWORD WINAPI OnDllAttach(LPVOID base) {
 	logger::Print("[Agent] DLL Attached\n");
 
+	wchar_t* backend = nullptr;
+	size_t size = 0;
+	if (_wdupenv_s(&backend, &size, L"BACKEND") == 0 && backend) {
+		g_backendUrl = backend;
+		std::free(backend);
+		logger::Print("[Agent] Custom backend URL configured: %ls\n", g_backendUrl.c_str());
+	}
+
 	const auto hModule = GetModuleHandleW(nullptr);
 	const auto hModulePtr = reinterpret_cast<uintptr_t>(hModule);
 
@@ -96,23 +80,6 @@ DWORD WINAPI OnDllAttach(LPVOID base) {
 	if (MH_EnableHook(pTarget) != MH_OK) {
 		logger::Print("[Agent] Failed to enable PlayFabAPIGetUrl hook\n");
 		FreeLibraryAndExitThread(hModule, 1);
-	}
-
-	const wchar_t* filePath = L"backend.txt";
-	std::wifstream f(filePath);
-	if (f) {
-		std::wstringstream buffer;
-		buffer << f.rdbuf();
-		g_backendUrl = buffer.str();
-		trim(g_backendUrl);
-		if (g_backendUrl.rfind(L"https://", 0) != 0) {
-			logger::Print("[Agent] URL must start with https://\n");
-			g_backendUrl.clear();
-		} else {
-			logger::Print("[Agent] Loaded custom URL: %S\n", g_backendUrl.c_str());
-		}
-	} else {
-		logger::Print("[Agent] Failed to open file: %S\n", filePath);
 	}
 
 	logger::Print("[Agent] DLL Initialized\n");

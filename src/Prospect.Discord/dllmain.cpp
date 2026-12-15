@@ -18,12 +18,14 @@
 #include <fstream>
 #include <locale> 
 
+#include <filesystem> // to manipulate paths
+
 #include <thread> // only used to allow discord ticking (RunCallbacks) every 250ms
 #include <atomic>
 
 // When defined, DLL will log everything, from simple info logs to each Lua call to this DLL.
 // Error/Fatal logs are still enabled even if not defined
-#define DO_LOG
+//#define DO_LOG
 
 std::ofstream logfile;
 
@@ -33,7 +35,6 @@ std::ofstream& printlog(const char* func, const char* level)
     std::time_t t = std::chrono::system_clock::to_time_t(now);
     std::tm tm_local;
     localtime_s(&tm_local, &t);
-
     logfile << "[" << std::put_time(&tm_local, "%d/%m/%Y %Hh%M") << "] " << "[" << level << "] " << func << ": ";
     return logfile;
 }
@@ -234,7 +235,10 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
 {
     if (ul_reason_for_call == DLL_PROCESS_ATTACH)
     {
-        logfile = std::ofstream(".\\Prospect.Discord.log", std::ios::app);
+        char modulePath[MAX_PATH];
+        GetModuleFileNameA(hModule, modulePath, MAX_PATH);
+        const auto logPath = std::filesystem::path(modulePath).parent_path() / L"Prospect.Discord.log";
+        logfile = std::ofstream(logPath, std::ios::app);
         #ifdef DO_LOG
         printlog("DllMain", "Info") << "Loaded at address: " << hModule << std::endl;
         printlog("DllMain", "Info") << "Loading in process: " << GetCurrentProcessId() << std::endl;
