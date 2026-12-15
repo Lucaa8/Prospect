@@ -70,12 +70,6 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <IncludePath>$(ProjectDir)dependencies\discord\c;$(IncludePath)</IncludePath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IncludePath>$(ProjectDir)dependencies\discord\c;$(IncludePath)</IncludePath>
-  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -114,16 +108,16 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;PROSPECTRICHPRESENCE_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(ProjectDir)dependencies\discord\cpp;$(ProjectDir)dependencies\lua\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)dependencies\discord_social_sdk\include;$(ProjectDir)dependencies\lua\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalLibraryDirectories>$(ProjectDir)dependencies\lua;$(ProjectDir)dependencies\discord\lib\x86_64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>discord_game_sdk.dll.lib;lua54.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)dependencies\lua;$(ProjectDir)dependencies\discord_social_sdk\lib\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>discord_partner_sdk.lib;lua54.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -134,52 +128,19 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;PROSPECTRICHPRESENCE_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(ProjectDir)dependencies\discord\cpp;$(ProjectDir)dependencies\lua\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)dependencies\discord_social_sdk\include;$(ProjectDir)dependencies\lua\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>discord_game_sdk.dll.lib;lua54.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(ProjectDir)dependencies\lua;$(ProjectDir)dependencies\discord\lib\x86_64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>discord_partner_sdk.lib;lua54.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)dependencies\lua;$(ProjectDir)dependencies\discord_social_sdk\lib\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="dependencies\discord\cpp\achievement_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\activity_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\application_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\core.h" />
-    <ClInclude Include="dependencies\discord\cpp\discord.h" />
-    <ClInclude Include="dependencies\discord\cpp\event.h" />
-    <ClInclude Include="dependencies\discord\cpp\ffi.h" />
-    <ClInclude Include="dependencies\discord\cpp\image_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\lobby_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\network_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\overlay_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\relationship_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\storage_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\store_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\types.h" />
-    <ClInclude Include="dependencies\discord\cpp\user_manager.h" />
-    <ClInclude Include="dependencies\discord\cpp\voice_manager.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="dependencies\discord\cpp\achievement_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\activity_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\application_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\core.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\image_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\lobby_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\network_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\overlay_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\relationship_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\storage_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\store_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\types.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\user_manager.cpp" />
-    <ClCompile Include="dependencies\discord\cpp\voice_manager.cpp" />
     <ClCompile Include="dllmain.cpp" />
   </ItemGroup>
   <PropertyGroup>

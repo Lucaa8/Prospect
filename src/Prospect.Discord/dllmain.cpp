@@ -1,11 +1,13 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 
+#include <exception>
 #include <memory>
 #include <cstring>
 #include <ctime>
 
-#include "discord.h" // discord_game_sdk.dll
+#define DISCORDPP_IMPLEMENTATION
+#include "discordpp.h"
 
 #include <lua.hpp> // for lua_state (allows to pass lua context to C++ functions
 
@@ -13,6 +15,7 @@
 #include <iomanip> // for std::put_time
 
 #include <iostream> // to manipulate strings, streams and format numbers
+#include <syncstream>
 #include <string>
 #include <sstream>
 #include <fstream>
@@ -25,41 +28,37 @@
 
 // When defined, DLL will log everything, from simple info logs to each Lua call to this DLL.
 // Error/Fatal logs are still enabled even if not defined
-//#define DO_LOG
+#define DO_LOG
 
 std::ofstream logfile;
 
-std::ofstream& printlog(const char* func, const char* level)
+std::osyncstream printlog(const char* func, const char* level)
 {
-    auto now = std::chrono::system_clock::now();
-    std::time_t t = std::chrono::system_clock::to_time_t(now);
-    std::tm tm_local;
-    localtime_s(&tm_local, &t);
-    logfile << "[" << std::put_time(&tm_local, "%d/%m/%Y %Hh%M") << "] " << "[" << level << "] " << func << ": ";
-    return logfile;
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t time = std::chrono::system_clock::to_time_t(now);
+    std::tm localTime{};
+    localtime_s(&localTime, &time);
+    std::osyncstream line(logfile);
+    line << "[" << std::put_time(&localTime, "%d/%m/%Y %Hh%M") << "] [" << level << "] " << func << ": ";
+    return line;
 }
 
-std::unique_ptr<discord::Core> core;
+std::unique_ptr<discordpp::Client> client;
 std::atomic<bool> g_ticking = false;
-std::atomic<bool> g_clearDone = false;
 std::thread g_DiscordThread;
 CRITICAL_SECTION g_PresenceLock;
 
 int InitDiscord()
 {
-    discord::Core* rawCore{};
-
-    auto result = discord::Core::Create((long long)1494982020776988692, DiscordCreateFlags_NoRequireDiscord, &rawCore);
-
-    if (result != discord::Result::Ok)
-    {
-        printlog(__func__, "Fatal") << "Something went wrong while initialising Discord core, make sure Discord is started BEFORE the game." << std::endl;
+    try {
+        client = std::make_unique<discordpp::Client>();
+        client->SetApplicationId(1494982020776988692ULL);
+        return 0;
+	} catch (const std::exception& error) {
+		client.reset();
+        printlog(__func__, "Fatal") << "Discord SDK initialization failed: " << error.what() << std::endl;
         return -1;
-    }
-
-    core.reset(rawCore);
-
-    return 0;
+	}
 }
 
 void DiscordTick()
@@ -69,9 +68,9 @@ void DiscordTick()
         {
             EnterCriticalSection(&g_PresenceLock);
             // avoid reading activity when Lua context is currently updating the activity with DC_UpdatePresence
-            if (core)
+            if (client)
             {
-                core->RunCallbacks();
+                discordpp::RunCallbacks();
             }
             LeaveCriticalSection(&g_PresenceLock);
         }
@@ -85,69 +84,75 @@ void UpdatePresence(long long started,
     const char* map, const char* details)
 {
 
-    discord::Activity activity{};
+    discordpp::Activity activity;
 
-    activity.SetName("The Cycle: Frontier"); //Not responsible for the app title on discord rich presence. Determined by the app name on dev portal.
-    activity.SetType(discord::ActivityType::Playing);
-
+    activity.SetName("The Cycle: Frontier");
+    activity.SetType(discordpp::ActivityTypes::Playing);
     activity.SetDetails(details);
     activity.SetState(map);
 
-    activity.GetAssets().SetLargeImage(logo_name);
+    discordpp::ActivityAssets assets;
+
+    assets.SetLargeImage(logo_name);
     if (strlen(logo_descr) != 0)
     {
-        activity.GetAssets().SetLargeText(logo_descr);
+        assets.SetLargeText(logo_descr);
     }
 
-    activity.GetAssets().SetSmallImage(small_logo);
+    assets.SetSmallImage(small_logo);
     if (strlen(small_logo_descr) != 0)
     {
-        activity.GetAssets().SetSmallText(small_logo_descr);
+        assets.SetSmallText(small_logo_descr);
     }
 
-    activity.GetTimestamps().SetStart(started);
+    activity.SetAssets(assets);
+
+    discordpp::ActivityTimestamps timestamps;
+    timestamps.SetStart(static_cast<uint64_t>(started));
+    activity.SetTimestamps(timestamps);
 
     // Locking because UpdatePresence is called from Lua context, which is not in sync with DiscordTick()
     EnterCriticalSection(&g_PresenceLock);
-    if (!core)
+    if (!client)
     {
         LeaveCriticalSection(&g_PresenceLock);
         return;
     }
-    core->ActivityManager().UpdateActivity(activity, [](discord::Result result) {});
+    client->UpdateRichPresence(activity, [](discordpp::ClientResult result)
+        {
+            if (result.Successful()) return;
+            printlog("UpdatePresence", "Error") << "Presence update failed: " << result.Error() << std::endl;
+        });
     LeaveCriticalSection(&g_PresenceLock);
 
     #ifdef DO_LOG
-    printlog(__func__, "Info") << "Updated presence! Started at: " << started << ", text: " << details << ", state: " << map << std::endl;
+    printlog(__func__, "Info") << "Requested Presence Update! Started at: " << started << ", text: " << details << ", state: " << map << std::endl;
     #endif
 }
 
 void ShutdownDiscord()
 {
 
+    #ifdef DO_LOG
+    printlog(__func__, "Info") << "Stopping Discord callback thread." << std::endl;
+    #endif
+
     g_ticking = false;
-    g_DiscordThread.join();
+    if (g_DiscordThread.joinable())
+    {
+        g_DiscordThread.join();
+    }
 
     // No need of mutex here because DiscordTick() (the async thread) is not running aynmore.
-    if (!core) return;
+    if (!client) return;
 
-    core->ActivityManager().UpdateActivity(discord::Activity(), [](discord::Result result)
-        {
-            g_clearDone = true;
-        });
+	client->ClearRichPresence();
 
-    #ifdef DO_LOG
-    printlog(__func__, "Info") << "Waiting for activity presence to be cleared!" << std::endl;
-    #endif
-    while (!g_clearDone)
-    {
-        core->RunCallbacks();
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
     #ifdef DO_LOG
     printlog(__func__, "Info") << "Activity cleared, will shutdown discord sdk." << std::endl;
     #endif
-    core.reset();
+
+    client.reset();
 }
 
 extern "C" {
