@@ -462,7 +462,7 @@ bool WriteSteamAppIDFile() {
     else {
         // File does not exist, create and write to it
         if (fopen_s(&fp, filename, "w") == 0) {
-            const char* content = "480";
+			const char* content = "868270"; // Steam app id of The Cycle: Frontier
             size_t written = fwrite(content, sizeof(char), strlen(content), fp);
             fclose(fp);
             printf("File '%s' was created and written successfully.\n", filename);

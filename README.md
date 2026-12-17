@@ -27,15 +27,13 @@ Also known as "The Cycle: Frontier".
 * [x] Basic login with Steam
 * [x] EULA acceptance
 * [x] Tutorial
-* [x] Single-player station (Season 2 and Season 3):
+* [x] Single-player station (Season 2):
   * [x] Onboarding
   * [ ] Matchmaking and deployment
     * [x] Solo
     * [ ] Squad
     * [ ] Items insurance
-    * [ ] Free loadouts (Season 3)
   * [x] Inventory and loadout
-    * [ ] Loadout presets (Season 3)
   * [x] Quests
   * [x] Faction progression
   * [ ] Season pass
@@ -65,6 +63,7 @@ Also known as "The Cycle: Frontier".
   * [x] Bright Sands
   * [x] Crescent Falls
   * [x] Tharis Island
+* [x] Discord Rich Presence
 
 ## Running locally
 

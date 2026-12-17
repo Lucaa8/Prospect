@@ -28,7 +28,7 @@
 
 // When defined, DLL will log everything, from simple info logs to each Lua call to this DLL.
 // Error/Fatal logs are still enabled even if not defined
-#define DO_LOG
+//#define DO_LOG
 
 std::ofstream logfile;
 
