@@ -63,7 +63,7 @@ Also known as "The Cycle: Frontier".
   * [x] Bright Sands
   * [x] Crescent Falls
   * [x] Tharis Island
-* [x] Discord Rich Presence
+* [x] Discord Rich Presence (check [DISCORD.md](https://github.com/Lucaa8/Prospect/blob/master/DISCORD.md))
 
 ## Running locally
 
@@ -83,16 +83,9 @@ Before you start, you'll need the following software downloaded and installed:
 
 1. [MongoDB Community Edition](https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.0.4-signed.msi).
 
-1. [`Prospect.Server.Api` and `LoaderPack`](https://github.com/deiteris/Prospect/releases) from the Releases section:
-
-   - For Season 3 (the latest Steam game client), use Build 6.
-
-   - For Season 2 game client, use the latest version.
+2. [`Prospect.Server.Api` and `LoaderPack`](https://github.com/Lucaa8/Prospect/releases/tag/V1.0) from the Releases section:
 
 1. The Cycle: Frontier game client:
-
-   - The latest version from [Steam](https://steamcommunity.com/app/868270).
-
    - Season 2 client version `4623363103423775682` from SteamDB. See [download instructions below](#11-how-to-download-season-2-client-from-steamdb-using-steam-console).
 
 #### 1.1 How to download Season 2 client from SteamDB using Steam console
@@ -151,6 +144,11 @@ to successfully communicate with the local server. Do the following:
 1. Drag and drop the contents of the `LoaderPack` archive to the game.
 
 1. Create a shortcut for the `Prospect.Client.Loader` that you will use later to launch the game.
+
+### 4.1. Extract `DiscordPresence` to the game (optionnal)
+1. Open the `DiscordPresence` archive.
+
+2. Drag and drop the contents of the `DiscordPresence` archive to the `ue4ss/Mods` folder and accept to replace files.
 
 ### 5. Run the server
 
